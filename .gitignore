@@ -1,0 +1,26 @@
+# Build output
+build/
+build-arm/
+*.o
+*.obj
+*.a
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# AI-assistant artifacts (do not commit)
+CLAUDE.md
+AGENTS.md
+.claude/
+.agents/
+.factory/
+skills-lock.json
+*.skill

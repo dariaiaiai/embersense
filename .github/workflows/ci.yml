@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  host-tests:
+    name: Host build + unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential
+
+      - name: Configure (host)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build (host)
+        run: cmake --build build -j
+
+      - name: Unit tests (Unity / ctest)
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run host simulation
+        run: ./build/embersense_sim
+
+  arm-cross-compile:
+    name: ARM Cortex-M cross-compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install arm-none-eabi toolchain + cmake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi cmake
+
+      - name: Verify cross-compiler
+        run: arm-none-eabi-gcc --version
+
+      - name: Configure (ARM toolchain)
+        run: cmake -S . -B build-arm -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake
+
+      - name: Cross-compile firmware (FreeRTOS + HAL + app)
+        run: cmake --build build-arm -j
+
+      - name: Inspect firmware archive
+        run: |
+          ls -l build-arm/firmware/libembersense_fw.a
+          arm-none-eabi-ar t build-arm/firmware/libembersense_fw.a
